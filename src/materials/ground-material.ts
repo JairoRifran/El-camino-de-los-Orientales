@@ -1,5 +1,6 @@
 import { MeshStandardNodeMaterial } from "three/webgpu";
 import {
+  color as tslColor,
   float,
   mix,
   normalMap as tslNormalMap,
@@ -7,6 +8,7 @@ import {
   smoothstep,
   texture as tslTexture,
   uv,
+  vec2,
   vec3,
 } from "three/tsl";
 import type { Texture } from "three";
@@ -41,10 +43,19 @@ export function buildGroundMaterial({
 
   const planeUV = uv();
   const tiledUV = planeUV.mul(SCENE.TEXTURE_REPEAT);
+  const worldXZ = planeUV.sub(0.5).mul(SCENE.GROUND_SIZE);
 
   const maskRaw = tslTexture(textures.pathMask, planeUV).r;
 
   const edgeNoise = tslTexture(textures.noiseMap, planeUV.mul(6.0)).r;
+  const broadNoise = tslTexture(
+    textures.noiseMap,
+    planeUV.mul(1.7).add(vec2(0.17, 0.43))
+  ).r;
+  const fineNoise = tslTexture(
+    textures.noiseMap,
+    planeUV.mul(15.0).add(vec2(0.61, 0.09))
+  ).r;
   const noiseBreakup = edgeNoise.sub(0.5).mul(0.25);
 
   const dirtH = tslTexture(textures.dirtHeight, tiledUV).r;
@@ -55,11 +66,52 @@ export function buildGroundMaterial({
 
   const grassRGB = tslTexture(textures.grassColor, tiledUV).rgb;
   const dirtRGB = tslTexture(textures.dirtColor, tiledUV).rgb;
-  const blendedColor = mix(grassRGB, dirtRGB, dirtWeight);
+  const dryEarth = tslColor(0x776342);
+  const mutedGreen = tslColor(0x596344);
+  const dampEarth = tslColor(0x40382d);
+  const ashEarth = tslColor(0x39352f);
+  const grassTint = mix(mutedGreen, grassRGB, float(0.3));
+  const dryVariation = mix(grassTint, dryEarth, broadNoise.mul(0.46));
+  const groundBase = dryVariation.mul(fineNoise.mul(0.12).add(0.84));
+
+  const campDistance = worldXZ.sub(vec2(3.7, -0.4)).length();
+  const campNoise = edgeNoise.sub(0.5).mul(1.4);
+  const campWear = smoothstep(
+    float(6.2),
+    float(1.4),
+    campDistance.add(campNoise)
+  );
+  const ashDistance = worldXZ.sub(vec2(3.7, -0.4)).length();
+  const ashMask = smoothstep(float(1.5), float(0.22), ashDistance);
+
+  const routeStart = vec2(0, 9);
+  const routeVector = vec2(3.7, -0.4).sub(routeStart);
+  const routePoint = worldXZ.sub(routeStart);
+  const routeT = routePoint
+    .dot(routeVector)
+    .div(routeVector.dot(routeVector))
+    .clamp(0, 1);
+  const routeClosest = routeStart.add(routeVector.mul(routeT));
+  const routeOffset = worldXZ.sub(routeClosest);
+  const routeLength = routeVector.length();
+  const signedSide = routeOffset
+    .dot(vec2(routeVector.y.negate(), routeVector.x))
+    .div(routeLength);
+  const wheelDistance = signedSide.abs().sub(0.68).abs();
+  const wheelTracks = smoothstep(float(0.2), float(0.035), wheelDistance)
+    .mul(smoothstep(float(0.02), float(0.12), routeT))
+    .mul(smoothstep(float(0.98), float(0.88), routeT))
+    .mul(edgeNoise.mul(0.42).add(0.58));
+
+  const gradedDirt = mix(dryEarth, dirtRGB, float(0.42));
+  const blendedColor = mix(groundBase, gradedDirt, dirtWeight);
+  const campColor = mix(blendedColor, dampEarth, campWear.mul(0.68));
+  const trackedColor = mix(campColor, dampEarth, wheelTracks.mul(0.56));
+  const finalGroundColor = mix(trackedColor, ashEarth, ashMask.mul(0.82));
 
   const dirtAOSample = tslTexture(textures.dirtAO, tiledUV).r;
   const aoFactor = mix(float(1.0), dirtAOSample, dirtWeight);
-  m.colorNode = blendedColor.mul(aoFactor);
+  m.colorNode = finalGroundColor.mul(aoFactor);
 
   const grassNormalDecoded = tslNormalMap(
     tslTexture(textures.grassNormal, tiledUV)
@@ -75,14 +127,22 @@ export function buildGroundMaterial({
 
   const grassR = tslTexture(textures.grassRoughness, tiledUV).r;
   const dirtR = tslTexture(textures.dirtRoughness, tiledUV).r;
-  m.roughnessNode = mix(grassR, dirtR, dirtWeight);
+  m.roughnessNode = mix(grassR, dirtR, dirtWeight)
+    .add(campWear.mul(0.08))
+    .sub(wheelTracks.mul(0.12))
+    .clamp(0.48, 1);
 
   const dirtMetal = tslTexture(textures.dirtMetallic, tiledUV).r;
   m.metalnessNode = dirtMetal.mul(dirtWeight);
 
   const dirtBumpAmount = dirtH.sub(0.5).mul(uniforms.dirtBump).mul(dirtWeight);
   const pathDepression = dirtWeight.mul(uniforms.pathDepth);
-  const verticalOffset = dirtBumpAmount.sub(pathDepression);
+  const compactedTracks = wheelTracks.mul(0.035);
+  const campCompression = campWear.mul(0.018);
+  const verticalOffset = dirtBumpAmount
+    .sub(pathDepression)
+    .sub(compactedTracks)
+    .sub(campCompression);
   m.positionNode = positionLocal.add(
     vec3(float(0), float(0), verticalOffset)
   );

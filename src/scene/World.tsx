@@ -11,6 +11,7 @@ import { CameraRig } from "./CameraRig";
 import { Player } from "../player/Player";
 import { CampamentoOriental } from "../world/CampamentoOriental";
 import { PathMarkers } from "../world/PathMarkers";
+import { ProceduralDetails } from "../world/ProceduralDetails";
 
 const landscapeDefaults: Omit<typeof DEFAULT_CONTROLS, "toneMapping"> = DEFAULT_CONTROLS;
 
@@ -51,6 +52,7 @@ export function World({ playerRef, controls, enabled }: Props) {
         treeSway={0.45}
       />
       <CampamentoOriental />
+      <ProceduralDetails />
       <PathMarkers active={objectiveCompleted} />
       <Player ref={playerRef} controls={controls} enabled={enabled} />
       <CameraRig target={playerRef} controls={controls} />

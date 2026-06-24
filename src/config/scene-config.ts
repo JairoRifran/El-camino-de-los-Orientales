@@ -9,6 +9,18 @@ export const GRASS = {
   MAX_INSTANCES: 30000,
 } as const;
 
+export const CAMPAIGN_LANDSCAPE = {
+  grassGlobalDensity: 0.52,
+  grassGlobalHeight: 0.58,
+  lowGrassDensity: 0.3,
+  mediumGrassDensity: 0.15,
+  tallGrassDensity: 0.05,
+  playerFlattenRadius: 3.6,
+  cameraClearRadius: 2.8,
+  pathMaskStrength: 0.68,
+  campMaskStrength: 0.78,
+} as const;
+
 // Tone mapping curves selectable from the debug panel. "neutral" (Khronos PBR
 // Neutral) rolls off bright highlights while preserving hue/saturation, which
 // suits a stylized look; "none" lets values clip to white for comparison.

@@ -20,6 +20,7 @@ import {
 } from "three/tsl";
 import { DoubleSide, type Texture } from "three";
 import { LIGHTING, SCENE } from "../config/scene-config";
+import { CAMPAIGN_LANDSCAPE } from "../config/scene-config";
 import type { DebugMode } from "../types";
 import type { ColorUniform, FloatUniform } from "../utils/use-uniform";
 import { windSwayOffset } from "./wind";
@@ -124,12 +125,20 @@ export function buildGrassMaterial({
   const playerVisibility = mix(
     float(0.18),
     float(1),
-    smoothstep(float(1.45), float(3.6), playerDistance)
+    smoothstep(
+      float(1.45),
+      float(CAMPAIGN_LANDSCAPE.playerFlattenRadius),
+      playerDistance
+    )
   );
   const cameraVisibility = mix(
     float(0.04),
     float(1),
-    smoothstep(float(1.5), float(2.8), cameraDistance)
+    smoothstep(
+      float(1.5),
+      float(CAMPAIGN_LANDSCAPE.cameraClearRadius),
+      cameraDistance
+    )
   );
   const cameraToPlayer = uniforms.playerPosition.sub(
     uniforms.cameraGroundPosition

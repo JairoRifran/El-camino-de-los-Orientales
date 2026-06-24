@@ -10,7 +10,12 @@ import {
   type InstancedMesh,
   type Texture,
 } from "three";
-import { GRASS, SCENE, TEXTURE_PATHS } from "../config/scene-config";
+import {
+  CAMPAIGN_LANDSCAPE,
+  GRASS,
+  SCENE,
+  TEXTURE_PATHS,
+} from "../config/scene-config";
 import { buildGrassMaterial } from "../materials/grass-material";
 import { useUniform, useUniformColor } from "../utils/use-uniform";
 import { useTextureImageData, sampleImageData } from "../utils/image-data";
@@ -18,8 +23,6 @@ import { extractFirstMeshGeometry } from "../utils/mesh-geometry";
 import { generateInstanceSeeds } from "../utils/instance-seeds";
 import type { DebugMode } from "../types";
 import { uniform } from "three/tsl";
-
-const GLOBAL_GRASS_SCALE = 0.52;
 
 const GAMEPLAY_AREAS = [
   { x: 3.7, z: -0.4, radius: 4.8, scale: 0.62 },
@@ -258,10 +261,32 @@ export function Grass({
 
       // Scale whole clumps proportionally. Flattening only Y turned the authored
       // six-blade mesh into broad dark shards on the ground.
+      const distributionNoise =
+        Math.sin(x * 1.73 + z * 2.41 + seeds[i * 3 + 2] * 3.1) * 0.5 + 0.5;
+      const macroNoise =
+        Math.sin(x * 0.27 - z * 0.31 + seeds[i * 3 + 2]) * 0.5 + 0.5;
+      const occupied =
+        distributionNoise <
+        CAMPAIGN_LANDSCAPE.grassGlobalDensity * (0.72 + macroNoise * 0.42);
+      const layerRoll =
+        Math.sin(x * 4.17 + z * 3.11 + seeds[i * 3 + 2] * 5.3) * 0.5 + 0.5;
+      const lowThreshold = CAMPAIGN_LANDSCAPE.lowGrassDensity / 0.5;
+      const mediumThreshold =
+        lowThreshold + CAMPAIGN_LANDSCAPE.mediumGrassDensity / 0.5;
+      const layerScale =
+        layerRoll < lowThreshold
+          ? 0.48
+          : layerRoll < mediumThreshold
+            ? 0.72
+            : 1.08;
       const interestScale = interestScaleAt(x, z, seeds[i * 3 + 2]);
-      const pathScale = onPath ? 0.68 : 1;
-      const clumpScale =
-        scale * GLOBAL_GRASS_SCALE * Math.min(interestScale, pathScale);
+      const pathScale = onPath ? CAMPAIGN_LANDSCAPE.pathMaskStrength : 1;
+      const clumpScale = occupied
+        ? scale *
+          CAMPAIGN_LANDSCAPE.grassGlobalHeight *
+          layerScale *
+          Math.min(interestScale, pathScale)
+        : 0;
 
       dummy.position.set(x, 0, z);
       dummy.rotation.set(0, seeds[i * 3 + 2], 0);
