@@ -44,7 +44,7 @@ export function Game() {
           <Canvas
             flat
             shadows
-            camera={{ position: [0, 3.2, 16], fov: 48, near: 0.1, far: 140 }}
+            camera={{ position: [-2.5, 2.9, 14.9], fov: 52, near: 0.2, far: 140 }}
             gl={createWebGPURenderer}
           >
             <Suspense fallback={null}>

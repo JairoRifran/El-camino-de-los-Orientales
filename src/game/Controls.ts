@@ -1,8 +1,10 @@
 export class Controls {
   private keys = new Set<string>();
   private dragging = false;
-  yawOffset = 0;
-  pitch = 0.12;
+  // The opening angle places the camera over the clear edge of the path while
+  // keeping the camp visible beyond the player.
+  yawOffset = -0.52;
+  pitch = 0.16;
 
   private onKeyDown = (event: KeyboardEvent) => this.keys.add(event.code);
   private onKeyUp = (event: KeyboardEvent) => this.keys.delete(event.code);

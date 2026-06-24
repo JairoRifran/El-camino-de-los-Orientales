@@ -15,6 +15,38 @@ import { extractFirstMeshGeometry } from "../utils/mesh-geometry";
 import { generateInstanceSeeds } from "../utils/instance-seeds";
 import type { DebugMode } from "../types";
 
+const OPENING_CLEARINGS = [
+  {
+    start: { x: -3.2, z: 14.6 },
+    end: { x: 3.5, z: -0.4 },
+    radius: 1.45,
+  },
+  {
+    start: { x: -3.2, z: 14.8 },
+    end: { x: -3.2, z: 5.2 },
+    radius: 1.65,
+  },
+] as const;
+
+function isInsideClearing(x: number, z: number) {
+  return OPENING_CLEARINGS.some(({ start, end, radius }) => {
+    const segmentX = end.x - start.x;
+    const segmentZ = end.z - start.z;
+    const segmentLengthSq = segmentX * segmentX + segmentZ * segmentZ;
+    const along = Math.max(
+      0,
+      Math.min(
+        1,
+        ((x - start.x) * segmentX + (z - start.z) * segmentZ) /
+          segmentLengthSq
+      )
+    );
+    const closestX = start.x + segmentX * along;
+    const closestZ = start.z + segmentZ * along;
+    return Math.hypot(x - closestX, z - closestZ) < radius;
+  });
+}
+
 type Props = {
   density: number;
   scale: number;
@@ -212,9 +244,14 @@ export function Grass({
       const edgeJitter = (Math.sin(i * 12.9898) * 43758.5453) % 1;
       const onPath = maskValue + (edgeJitter - 0.5) * 0.3 > 0.5;
 
+      // Keep the authored field dense while guaranteeing a readable opening
+      // shot. The two narrow capsules connect camera, spawn and camp, and keep
+      // the first camera-follow stretch from passing through tall blades.
+      const inOpeningClearing = isInsideClearing(x, z);
+
       dummy.position.set(x, 0, z);
       dummy.rotation.set(0, seeds[i * 3 + 2], 0);
-      dummy.scale.setScalar(onPath ? 0 : scale);
+      dummy.scale.setScalar(onPath || inOpeningClearing ? 0 : scale);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     }

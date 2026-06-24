@@ -46,7 +46,7 @@ export const Player = forwardRef<Group, { controls: Controls; enabled: boolean }
 
     return (
       <>
-        <group ref={setRefs} position={[0, 0, 9]}>
+        <group ref={setRefs} position={[0, 0, 9]} rotation={[0, Math.PI, 0]}>
           {hasModel ? <ProtagonistModel /> : <Placeholder />}
         </group>
         <PlayerController target={internalRef} controls={controls} enabled={enabled} />
