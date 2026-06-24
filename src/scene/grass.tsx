@@ -19,64 +19,25 @@ import { generateInstanceSeeds } from "../utils/instance-seeds";
 import type { DebugMode } from "../types";
 import { uniform } from "three/tsl";
 
-const GLOBAL_GRASS_HEIGHT = 0.74;
-
-const GAMEPLAY_CLEARINGS = [
-  {
-    start: { x: -3.2, z: 14.6 },
-    end: { x: 3.5, z: -0.4 },
-    radius: 2.2,
-    height: 0.28,
-  },
-  {
-    start: { x: -3.2, z: 14.8 },
-    end: { x: -3.2, z: 5.2 },
-    radius: 2.15,
-    height: 0.3,
-  },
-  {
-    start: { x: 3.5, z: -0.4 },
-    end: { x: -5, z: -8 },
-    radius: 2,
-    height: 0.34,
-  },
-] as const;
+const GLOBAL_GRASS_SCALE = 0.52;
 
 const GAMEPLAY_AREAS = [
-  { x: 3.7, z: -0.4, radius: 4.6, height: 0.22 },
-  { x: 2.4, z: 1.4, radius: 3.1, height: 0.2 },
-  { x: -5, z: -8, radius: 3.2, height: 0.28 },
+  { x: 3.7, z: -0.4, radius: 4.8, scale: 0.62 },
+  { x: 2.4, z: 1.4, radius: 3.3, scale: 0.58 },
+  { x: -5, z: -8, radius: 3.4, scale: 0.68 },
 ] as const;
 
-function gameplayHeightAt(x: number, z: number) {
+function interestScaleAt(x: number, z: number, seed: number) {
   let factor = 1;
-  for (const { start, end, radius, height } of GAMEPLAY_CLEARINGS) {
-    const segmentX = end.x - start.x;
-    const segmentZ = end.z - start.z;
-    const segmentLengthSq = segmentX * segmentX + segmentZ * segmentZ;
-    const along = Math.max(
-      0,
-      Math.min(
-        1,
-        ((x - start.x) * segmentX + (z - start.z) * segmentZ) /
-          segmentLengthSq
-      )
-    );
-    const closestX = start.x + segmentX * along;
-    const closestZ = start.z + segmentZ * along;
-    const distance = Math.hypot(x - closestX, z - closestZ);
-    if (distance < radius) {
-      const edgeBlend = Math.max(0, Math.min(1, distance / radius));
-      factor = Math.min(factor, height + (1 - height) * edgeBlend * edgeBlend);
-    }
-  }
   for (const area of GAMEPLAY_AREAS) {
     const distance = Math.hypot(x - area.x, z - area.z);
-    if (distance < area.radius) {
-      const edgeBlend = Math.max(0, Math.min(1, distance / area.radius));
+    const irregularRadius =
+      area.radius * (0.88 + Math.abs(Math.sin(seed * 17.31)) * 0.24);
+    if (distance < irregularRadius) {
+      const edgeBlend = Math.max(0, Math.min(1, distance / irregularRadius));
       factor = Math.min(
         factor,
-        area.height + (1 - area.height) * edgeBlend * edgeBlend
+        area.scale + (1 - area.scale) * edgeBlend * edgeBlend
       );
     }
   }
@@ -295,20 +256,16 @@ export function Grass({
       const edgeJitter = (Math.sin(i * 12.9898) * 43758.5453) % 1;
       const onPath = maskValue + (edgeJitter - 0.5) * 0.3 > 0.5;
 
-      // Keep the authored field dense while making the playable routes read as
-      // naturally trampled grass rather than hard-edged empty corridors.
-      const gameplayHeight = gameplayHeightAt(x, z);
-      const pathHeight = onPath ? 0.18 : 1;
-      const heightScale = Math.min(gameplayHeight, pathHeight);
-      const widthScale = 0.72 + heightScale * 0.28;
+      // Scale whole clumps proportionally. Flattening only Y turned the authored
+      // six-blade mesh into broad dark shards on the ground.
+      const interestScale = interestScaleAt(x, z, seeds[i * 3 + 2]);
+      const pathScale = onPath ? 0.68 : 1;
+      const clumpScale =
+        scale * GLOBAL_GRASS_SCALE * Math.min(interestScale, pathScale);
 
       dummy.position.set(x, 0, z);
       dummy.rotation.set(0, seeds[i * 3 + 2], 0);
-      dummy.scale.set(
-        scale * widthScale,
-        scale * GLOBAL_GRASS_HEIGHT * heightScale,
-        scale * widthScale
-      );
+      dummy.scale.setScalar(clumpScale);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     }

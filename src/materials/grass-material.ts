@@ -122,16 +122,38 @@ export function buildGrassMaterial({
     .sub(uniforms.cameraGroundPosition)
     .length();
   const playerVisibility = mix(
-    float(0.16),
+    float(0.18),
     float(1),
-    smoothstep(float(1.15), float(2.45), playerDistance)
+    smoothstep(float(1.45), float(3.6), playerDistance)
   );
   const cameraVisibility = mix(
-    float(0.08),
+    float(0.04),
     float(1),
-    smoothstep(float(1.1), float(2.9), cameraDistance)
+    smoothstep(float(1.5), float(2.8), cameraDistance)
   );
-  const gameplayVisibility = playerVisibility.min(cameraVisibility);
+  const cameraToPlayer = uniforms.playerPosition.sub(
+    uniforms.cameraGroundPosition
+  );
+  const cameraToClump = instanceOrigin.sub(uniforms.cameraGroundPosition);
+  const lineProjection = clamp(
+    cameraToClump
+      .dot(cameraToPlayer)
+      .div(cameraToPlayer.dot(cameraToPlayer).max(0.001)),
+    0,
+    1
+  );
+  const closestOnSightLine = uniforms.cameraGroundPosition.add(
+    cameraToPlayer.mul(lineProjection)
+  );
+  const sightLineDistance = instanceOrigin.sub(closestOnSightLine).length();
+  const sightLineVisibility = mix(
+    float(0.18),
+    float(1),
+    smoothstep(float(0.5), float(1.55), sightLineDistance)
+  );
+  const gameplayVisibility = playerVisibility
+    .min(cameraVisibility)
+    .min(sightLineVisibility);
 
   // Scale the whole bent blade model vertically. Applying the factor after the
   // wind sway (rather than scaling positionLocal first) keeps the root planted at
@@ -139,9 +161,9 @@ export function buildGrassMaterial({
   // taller. Only Y is scaled — the six blades keep their width and footprint.
   const swayed = positionLocal.add(swayOffset);
   m.positionNode = vec3(
-    swayed.x,
+    swayed.x.mul(gameplayVisibility),
     swayed.y.mul(heightFactor).mul(gameplayVisibility),
-    swayed.z
+    swayed.z.mul(gameplayVisibility)
   );
 
   const gradT = pow(heightAlongBlade, 1.4);
