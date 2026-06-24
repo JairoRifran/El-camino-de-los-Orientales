@@ -14,6 +14,7 @@ export function Game() {
   const [started, setStarted] = useState(false);
   const [nearLetter, setNearLetter] = useState(false);
   const [dialogueOpen, setDialogueOpen] = useState(false);
+  const [interactionInProgress, setInteractionInProgress] = useState(false);
   const [objectiveCompleted, setObjectiveCompleted] = useState(false);
   const controls = useMemo(() => new Controls(), []);
   const playerRef = useRef<Group>(null);
@@ -27,9 +28,11 @@ export function Game() {
     started,
     nearLetter,
     dialogueOpen,
+    interactionInProgress,
     objectiveCompleted,
     startJourney: () => setStarted(true),
     setNearLetter,
+    setInteractionInProgress,
     readLetter: () => {
       setDialogueOpen(true);
       setObjectiveCompleted(true);
@@ -55,7 +58,7 @@ export function Game() {
         <div className="vignette" />
         {!started && <StartMenu />}
         {started && <HUD />}
-        {started && nearLetter && !dialogueOpen && !objectiveCompleted && <InteractionPrompt />}
+        {started && nearLetter && !dialogueOpen && !interactionInProgress && !objectiveCompleted && <InteractionPrompt />}
         {dialogueOpen && <DialoguePanel />}
         {started && <div className="controls-hint">WASD MOVER · SHIFT CORRER · BOTÓN DERECHO ROTAR CÁMARA</div>}
       </main>

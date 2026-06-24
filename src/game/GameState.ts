@@ -4,9 +4,11 @@ export type GameState = {
   started: boolean;
   nearLetter: boolean;
   dialogueOpen: boolean;
+  interactionInProgress: boolean;
   objectiveCompleted: boolean;
   startJourney: () => void;
   setNearLetter: (near: boolean) => void;
+  setInteractionInProgress: (active: boolean) => void;
   readLetter: () => void;
   closeDialogue: () => void;
 };

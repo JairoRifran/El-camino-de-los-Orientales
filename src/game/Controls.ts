@@ -6,8 +6,21 @@ export class Controls {
   yawOffset = -0.52;
   pitch = 0.16;
 
-  private onKeyDown = (event: KeyboardEvent) => this.keys.add(event.code);
-  private onKeyUp = (event: KeyboardEvent) => this.keys.delete(event.code);
+  private keyNames(event: KeyboardEvent) {
+    const normalized =
+      event.key.length === 1
+        ? `Key${event.key.toUpperCase()}`
+        : event.key === "Shift"
+          ? "ShiftLeft"
+          : event.key;
+    return [event.code, normalized].filter(Boolean);
+  }
+  private onKeyDown = (event: KeyboardEvent) => {
+    for (const key of this.keyNames(event)) this.keys.add(key);
+  };
+  private onKeyUp = (event: KeyboardEvent) => {
+    for (const key of this.keyNames(event)) this.keys.delete(key);
+  };
   private onMouseDown = (event: MouseEvent) => {
     if (event.button === 2) this.dragging = true;
   };

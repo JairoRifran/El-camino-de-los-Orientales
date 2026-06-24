@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useRef, type RefObject } from "react";
+import type { RefObject } from "react";
 import type { Group } from "three";
 import type { Controls } from "../game/Controls";
 import { useGameState } from "../game/GameState";
@@ -21,8 +21,7 @@ type Props = {
 };
 
 export function World({ playerRef, controls, enabled }: Props) {
-  const { setNearLetter, readLetter, objectiveCompleted } = useGameState();
-  const interactionLatch = useRef(false);
+  const { setNearLetter, objectiveCompleted } = useGameState();
 
   useFrame(() => {
     const player = playerRef.current;
@@ -30,9 +29,6 @@ export function World({ playerRef, controls, enabled }: Props) {
     const distance = player.position.distanceTo({ x: 2.4, y: 0, z: 1.4 });
     const near = distance < 2.25;
     setNearLetter(near);
-    const pressed = controls.pressed("KeyE");
-    if (enabled && near && pressed && !interactionLatch.current && !objectiveCompleted) readLetter();
-    interactionLatch.current = pressed;
   });
 
   return (
