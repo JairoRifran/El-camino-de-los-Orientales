@@ -1,0 +1,35 @@
+import { useFrame } from "@react-three/fiber";
+import { useMemo, type RefObject } from "react";
+import { MathUtils, Vector3, type Group } from "three";
+import type { Controls } from "../game/Controls";
+
+export function PlayerController({
+  target,
+  controls,
+  enabled,
+}: {
+  target: RefObject<Group | null>;
+  controls: Controls;
+  enabled: boolean;
+}) {
+  const movement = useMemo(() => new Vector3(), []);
+
+  useFrame((_, delta) => {
+    const player = target.current;
+    if (!player || !enabled) return;
+    movement.set(
+      Number(controls.pressed("KeyD")) - Number(controls.pressed("KeyA")),
+      0,
+      Number(controls.pressed("KeyS")) - Number(controls.pressed("KeyW"))
+    );
+    if (movement.lengthSq() === 0) return;
+    movement.normalize();
+    const speed = controls.pressed("ShiftLeft") ? 5.2 : 3.15;
+    player.position.addScaledVector(movement, speed * delta);
+    player.position.x = MathUtils.clamp(player.position.x, -18.5, 18.5);
+    player.position.z = MathUtils.clamp(player.position.z, -18.5, 18.5);
+    const targetYaw = Math.atan2(movement.x, movement.z);
+    player.rotation.y = MathUtils.lerp(player.rotation.y, targetYaw, 1 - Math.exp(-delta * 12));
+  });
+  return null;
+}

@@ -1,8 +1,8 @@
 {
-  "name": "stylized-scene",
+  "name": "camino-oriental-3d",
   "private": true,
   "version": "0.0.0",
-  "description": "A stylized, Ghibli-inspired grass field rendered with React Three Fiber on a WebGPU backend, with GPU-driven directional wind.",
+  "description": "El Camino de los Orientales — aventura narrativa 3D por la memoria del Uruguay.",
   "license": "MIT",
   "author": "Andre Elias <dedekpo@gmail.com>",
   "type": "module",

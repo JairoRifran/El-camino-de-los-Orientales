@@ -1,10 +1,11 @@
-# stylized-scene
+# El Camino de los Orientales
 
-A stylized, Ghibli-inspired grass field rendered with React Three Fiber on a
-WebGPU backend. The grass and foliage are shaded and animated entirely on the
-GPU with Three.js' node material system (TSL): an instanced grass field, a tree
-built from a trunk model and instanced canopy bushes, and a layered, directional
-wind that bends everything in a travelling gust.
+**Una aventura por la memoria del Uruguay.**
+
+Prototipo de aventura narrativa 3D inspirado libremente en los caminos de
+campaña, el monte nativo y la memoria del período artiguista. Esta primera escena,
+“El Fogón del Camino”, conserva el paisaje técnico de la base original y suma
+exploración en tercera persona, campamento, carta interactiva y estructura narrativa.
 
 ## Features
 
@@ -16,6 +17,9 @@ wind that bends everything in a travelling gust.
   [`src/materials/wind.ts`](src/materials/wind.ts).
 - **Layered ground** material blending grass and dirt with a painted path mask.
 - A live **controls panel** for tuning colors, wind and debug views.
+- Jugador con placeholder, movimiento WASD y cámara cinematográfica.
+- Menú inicial, HUD, diálogo y primer objetivo narrativo.
+- Estructura preparada para modelos GLB generados externamente.
 
 ## Running
 
@@ -25,6 +29,17 @@ npm run dev
 ```
 
 Requires a **WebGPU-capable browser** (recent Chrome, Edge, or Safari).
+
+## Controles
+
+- `WASD`: caminar
+- `Shift`: correr
+- Botón derecho + movimiento del mouse: rotar cámara
+- `E`: leer la carta al acercarse al fogón
+
+Colocar el futuro protagonista en:
+
+`public/models/player/protagonista.glb`
 
 ## Scripts
 
@@ -36,13 +51,21 @@ Requires a **WebGPU-capable browser** (recent Chrome, Edge, or Safari).
 
 ```
 src/
+  game/        # estado y controles de entrada
+  player/      # protagonista, movimiento y animaciones previstas
+  world/       # sistemas del paisaje y campamento oriental
+  narrative/   # catálogo y tipos de historia
+  effects/     # fuego, humo, polvo y viento ambiental
+  assets/      # carga y catálogo de modelos
   materials/   # TSL node materials (grass, ground, wind, normals)
   scene/       # R3F components (grass, ground, tree, scene root)
-  ui/          # controls panel + state
+  ui/          # menú, HUD, diálogo e interacción
   utils/       # geometry, texture and uniform helpers
   config/      # scene constants and asset paths
 ```
 
-## License
+## Origen y licencia
 
-[MIT](LICENSE) © Andre Elias
+Este proyecto deriva y adapta
+[dedekpo/stylized-scene](https://github.com/dedekpo/stylized-scene), publicado
+bajo licencia MIT. Se conserva la licencia original en [LICENSE](LICENSE).
