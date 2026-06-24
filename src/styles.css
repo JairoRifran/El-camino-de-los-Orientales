@@ -13,7 +13,7 @@ button { font: inherit; }
 
 .game-shell, .game-canvas { position: absolute; inset: 0; }
 .game-canvas { background: #6d6553; }
-.game-canvas canvas { outline: none; }
+.game-canvas canvas { outline: none; cursor: crosshair; }
 
 .vignette {
   pointer-events: none;
@@ -170,6 +170,7 @@ h1 {
   letter-spacing: .08em;
   text-shadow: 0 2px 6px #000;
 }
+.controls-hint.is-locked { color: rgba(205, 187, 153, .58); }
 
 @media (max-width: 600px) {
   .hud { top: 14px; left: 14px; }

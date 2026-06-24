@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useGLTF } from "@react-three/drei";
 import {
   InstancedBufferAttribute,
   Object3D,
   RepeatWrapping,
+  Vector2,
+  type Group,
   type InstancedMesh,
   type Texture,
 } from "three";
@@ -14,22 +17,40 @@ import { useTextureImageData, sampleImageData } from "../utils/image-data";
 import { extractFirstMeshGeometry } from "../utils/mesh-geometry";
 import { generateInstanceSeeds } from "../utils/instance-seeds";
 import type { DebugMode } from "../types";
+import { uniform } from "three/tsl";
 
-const OPENING_CLEARINGS = [
+const GLOBAL_GRASS_HEIGHT = 0.74;
+
+const GAMEPLAY_CLEARINGS = [
   {
     start: { x: -3.2, z: 14.6 },
     end: { x: 3.5, z: -0.4 },
-    radius: 1.45,
+    radius: 2.2,
+    height: 0.28,
   },
   {
     start: { x: -3.2, z: 14.8 },
     end: { x: -3.2, z: 5.2 },
-    radius: 1.65,
+    radius: 2.15,
+    height: 0.3,
+  },
+  {
+    start: { x: 3.5, z: -0.4 },
+    end: { x: -5, z: -8 },
+    radius: 2,
+    height: 0.34,
   },
 ] as const;
 
-function isInsideClearing(x: number, z: number) {
-  return OPENING_CLEARINGS.some(({ start, end, radius }) => {
+const GAMEPLAY_AREAS = [
+  { x: 3.7, z: -0.4, radius: 4.6, height: 0.22 },
+  { x: 2.4, z: 1.4, radius: 3.1, height: 0.2 },
+  { x: -5, z: -8, radius: 3.2, height: 0.28 },
+] as const;
+
+function gameplayHeightAt(x: number, z: number) {
+  let factor = 1;
+  for (const { start, end, radius, height } of GAMEPLAY_CLEARINGS) {
     const segmentX = end.x - start.x;
     const segmentZ = end.z - start.z;
     const segmentLengthSq = segmentX * segmentX + segmentZ * segmentZ;
@@ -43,11 +64,27 @@ function isInsideClearing(x: number, z: number) {
     );
     const closestX = start.x + segmentX * along;
     const closestZ = start.z + segmentZ * along;
-    return Math.hypot(x - closestX, z - closestZ) < radius;
-  });
+    const distance = Math.hypot(x - closestX, z - closestZ);
+    if (distance < radius) {
+      const edgeBlend = Math.max(0, Math.min(1, distance / radius));
+      factor = Math.min(factor, height + (1 - height) * edgeBlend * edgeBlend);
+    }
+  }
+  for (const area of GAMEPLAY_AREAS) {
+    const distance = Math.hypot(x - area.x, z - area.z);
+    if (distance < area.radius) {
+      const edgeBlend = Math.max(0, Math.min(1, distance / area.radius));
+      factor = Math.min(
+        factor,
+        area.height + (1 - area.height) * edgeBlend * edgeBlend
+      );
+    }
+  }
+  return factor;
 }
 
 type Props = {
+  playerTarget: RefObject<Group | null>;
   density: number;
   scale: number;
   heightVariation: number;
@@ -76,6 +113,7 @@ type Props = {
 };
 
 export function Grass({
+  playerTarget,
   density,
   scale,
   heightVariation,
@@ -102,6 +140,7 @@ export function Grass({
   noiseMap,
   pathMask,
 }: Props) {
+  const camera = useThree((state) => state.camera);
   const { scene } = useGLTF(TEXTURE_PATHS.grassBlades);
   const { geometry, height: bladeHeight } = useMemo(
     () => extractFirstMeshGeometry(scene),
@@ -129,6 +168,14 @@ export function Grass({
   const projectionU = useUniform(projection);
   const translucencyU = useUniform(translucency ? 1 : 0);
   const fresnelU = useUniform(fresnel ? 1 : 0);
+  const playerPositionU = useMemo(() => uniform(new Vector2(0, 9)), []);
+  const cameraPositionU = useMemo(() => uniform(new Vector2(-3.2, 14.6)), []);
+
+  useFrame(() => {
+    const player = playerTarget.current;
+    if (player) playerPositionU.value.set(player.position.x, player.position.z);
+    cameraPositionU.value.set(camera.position.x, camera.position.z);
+  });
 
   useEffect(() => {
     noiseMap.wrapS = noiseMap.wrapT = RepeatWrapping;
@@ -161,6 +208,8 @@ export function Grass({
           projection: projectionU,
           translucencyEnabled: translucencyU,
           fresnelEnabled: fresnelU,
+          playerPosition: playerPositionU,
+          cameraGroundPosition: cameraPositionU,
         },
       }),
     [
@@ -188,6 +237,8 @@ export function Grass({
       projectionU,
       translucencyU,
       fresnelU,
+      playerPositionU,
+      cameraPositionU,
     ]
   );
 
@@ -244,14 +295,20 @@ export function Grass({
       const edgeJitter = (Math.sin(i * 12.9898) * 43758.5453) % 1;
       const onPath = maskValue + (edgeJitter - 0.5) * 0.3 > 0.5;
 
-      // Keep the authored field dense while guaranteeing a readable opening
-      // shot. The two narrow capsules connect camera, spawn and camp, and keep
-      // the first camera-follow stretch from passing through tall blades.
-      const inOpeningClearing = isInsideClearing(x, z);
+      // Keep the authored field dense while making the playable routes read as
+      // naturally trampled grass rather than hard-edged empty corridors.
+      const gameplayHeight = gameplayHeightAt(x, z);
+      const pathHeight = onPath ? 0.18 : 1;
+      const heightScale = Math.min(gameplayHeight, pathHeight);
+      const widthScale = 0.72 + heightScale * 0.28;
 
       dummy.position.set(x, 0, z);
       dummy.rotation.set(0, seeds[i * 3 + 2], 0);
-      dummy.scale.setScalar(onPath || inOpeningClearing ? 0 : scale);
+      dummy.scale.set(
+        scale * widthScale,
+        scale * GLOBAL_GRASS_HEIGHT * heightScale,
+        scale * widthScale
+      );
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     }

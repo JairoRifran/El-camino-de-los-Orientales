@@ -16,13 +16,24 @@ export function Game() {
   const [dialogueOpen, setDialogueOpen] = useState(false);
   const [interactionInProgress, setInteractionInProgress] = useState(false);
   const [objectiveCompleted, setObjectiveCompleted] = useState(false);
+  const [pointerLocked, setPointerLocked] = useState(false);
   const controls = useMemo(() => new Controls(), []);
   const playerRef = useRef<Group>(null);
 
   useEffect(() => {
     controls.attach();
-    return () => controls.detach();
+    const removePointerLockListener = controls.onPointerLock(setPointerLocked);
+    return () => {
+      removePointerLockListener();
+      controls.detach();
+    };
   }, [controls]);
+
+  useEffect(() => {
+    if (dialogueOpen && document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+  }, [dialogueOpen]);
 
   const state = {
     started,
@@ -49,6 +60,7 @@ export function Game() {
             shadows
             camera={{ position: [-2.5, 2.9, 14.9], fov: 52, near: 0.2, far: 140 }}
             gl={createWebGPURenderer}
+            onCreated={({ gl }) => controls.bindCanvas(gl.domElement)}
           >
             <Suspense fallback={null}>
               <World playerRef={playerRef} controls={controls} enabled={started && !dialogueOpen} />
@@ -60,7 +72,13 @@ export function Game() {
         {started && <HUD />}
         {started && nearLetter && !dialogueOpen && !interactionInProgress && !objectiveCompleted && <InteractionPrompt />}
         {dialogueOpen && <DialoguePanel />}
-        {started && <div className="controls-hint">WASD MOVER · SHIFT CORRER · BOTÓN DERECHO ROTAR CÁMARA</div>}
+        {started && !dialogueOpen && (
+          <div className={`controls-hint ${pointerLocked ? "is-locked" : ""}`}>
+            {pointerLocked
+              ? "WASD MOVER · SHIFT CORRER · ESC LIBERAR MOUSE"
+              : "CLICK EN LA ESCENA PARA CONTROLAR LA CÁMARA"}
+          </div>
+        )}
       </main>
     </GameStateContext.Provider>
   );

@@ -1,4 +1,6 @@
 import { useTexture } from "@react-three/drei";
+import type { RefObject } from "react";
+import type { Group } from "three";
 import { TEXTURE_PATHS } from "../config/scene-config";
 import type { DebugMode } from "../types";
 import { Tree } from "./tree";
@@ -20,6 +22,7 @@ const TREE_LAYOUT: ReadonlyArray<{
 ];
 
 type Props = {
+  playerTarget: RefObject<Group | null>;
   density: number;
   scale: number;
   heightVariation: number;
@@ -108,6 +111,7 @@ export function Scene(props: Props) {
         dirtBump={props.dirtBump}
       />
       <Grass
+        playerTarget={props.playerTarget}
         density={props.density}
         scale={props.scale}
         heightVariation={props.heightVariation}

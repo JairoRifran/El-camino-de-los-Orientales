@@ -37,7 +37,8 @@ export function World({ playerRef, controls, enabled }: Props) {
       <Environment />
       <OriginalLandscape
         {...landscapeDefaults}
-        density={7500}
+        playerTarget={playerRef}
+        density={7000}
         scale={1.45}
         rootColor="#48613a"
         tipColor="#82914d"

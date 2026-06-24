@@ -15,15 +15,30 @@ export function PlayerController({
   movementLocked: boolean;
 }) {
   const movement = useMemo(() => new Vector3(), []);
+  const cameraForward = useMemo(() => new Vector3(), []);
+  const cameraRight = useMemo(() => new Vector3(), []);
 
   useFrame((_, delta) => {
     const player = target.current;
     if (!player || !enabled || movementLocked) return;
-    movement.set(
-      Number(controls.pressed("KeyD")) - Number(controls.pressed("KeyA")),
+    const lateral =
+      Number(controls.pressed("KeyD")) - Number(controls.pressed("KeyA"));
+    const longitudinal =
+      Number(controls.pressed("KeyW")) - Number(controls.pressed("KeyS"));
+    cameraForward.set(
+      -Math.sin(controls.cameraYaw),
       0,
-      Number(controls.pressed("KeyS")) - Number(controls.pressed("KeyW"))
+      -Math.cos(controls.cameraYaw)
     );
+    cameraRight.set(
+      Math.cos(controls.cameraYaw),
+      0,
+      -Math.sin(controls.cameraYaw)
+    );
+    movement
+      .copy(cameraForward)
+      .multiplyScalar(longitudinal)
+      .addScaledVector(cameraRight, lateral);
     if (movement.lengthSq() === 0) return;
     movement.normalize();
     const speed = controls.pressed("ShiftLeft") ? 5.2 : 3.15;
@@ -36,7 +51,7 @@ export function PlayerController({
       !controls.pressed("KeyA") &&
       !controls.pressed("KeyD");
     const targetYaw = walkingBackward
-      ? Math.atan2(-movement.x, -movement.z)
+      ? Math.atan2(cameraForward.x, cameraForward.z)
       : Math.atan2(movement.x, movement.z);
     player.rotation.y = MathUtils.lerp(player.rotation.y, targetYaw, 1 - Math.exp(-delta * 12));
   });

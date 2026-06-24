@@ -13,6 +13,7 @@ import {
   positionLocal,
   positionWorld,
   pow,
+  smoothstep,
   texture as tslTexture,
   vec2,
   vec3,
@@ -52,6 +53,8 @@ export type GrassMaterialParams = {
     projection: FloatUniform;
     translucencyEnabled: FloatUniform;
     fresnelEnabled: FloatUniform;
+    playerPosition: TSLNode<"vec2">;
+    cameraGroundPosition: TSLNode<"vec2">;
   };
 };
 
@@ -114,13 +117,32 @@ export function buildGrassMaterial({
     0.2,
     1.8
   );
+  const playerDistance = instanceOrigin.sub(uniforms.playerPosition).length();
+  const cameraDistance = instanceOrigin
+    .sub(uniforms.cameraGroundPosition)
+    .length();
+  const playerVisibility = mix(
+    float(0.16),
+    float(1),
+    smoothstep(float(1.15), float(2.45), playerDistance)
+  );
+  const cameraVisibility = mix(
+    float(0.08),
+    float(1),
+    smoothstep(float(1.1), float(2.9), cameraDistance)
+  );
+  const gameplayVisibility = playerVisibility.min(cameraVisibility);
 
   // Scale the whole bent blade model vertically. Applying the factor after the
   // wind sway (rather than scaling positionLocal first) keeps the root planted at
   // y=0 and stretches the full curved silhouette, so taller models also sway
   // taller. Only Y is scaled — the six blades keep their width and footprint.
   const swayed = positionLocal.add(swayOffset);
-  m.positionNode = vec3(swayed.x, swayed.y.mul(heightFactor), swayed.z);
+  m.positionNode = vec3(
+    swayed.x,
+    swayed.y.mul(heightFactor).mul(gameplayVisibility),
+    swayed.z
+  );
 
   const gradT = pow(heightAlongBlade, 1.4);
   const gradientA = mix(

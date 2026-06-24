@@ -20,10 +20,11 @@ export function CameraRig({ target, controls }: { target: RefObject<Group | null
   useFrame((_, delta) => {
     const player = target.current;
     if (!player) return;
-    const yaw = player.rotation.y + Math.PI + controls.yawOffset;
+    controls.updateCamera(delta);
+    const yaw = controls.cameraYaw;
     desired.set(
       player.position.x + Math.sin(yaw) * CAMERA_DISTANCE,
-      player.position.y + CAMERA_HEIGHT + controls.pitch * 2.2,
+      player.position.y + CAMERA_HEIGHT + controls.cameraPitch * 2.2,
       player.position.z + Math.cos(yaw) * CAMERA_DISTANCE
     );
 
@@ -34,7 +35,7 @@ export function CameraRig({ target, controls }: { target: RefObject<Group | null
       camera.position.lerp(desired, 1 - Math.exp(-delta * 5));
     }
 
-    forward.set(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y));
+    forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
     lookAt.set(
       player.position.x + forward.x * LOOK_AHEAD_DISTANCE,
       player.position.y + LOOK_AT_HEIGHT,
