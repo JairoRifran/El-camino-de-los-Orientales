@@ -25,7 +25,12 @@ export function CampamentoOriental() {
         </mesh>
         <mesh castShadow position={[0, .16, 0]}>
           <boxGeometry args={[.62, .035, .42]} />
-          <meshStandardMaterial color="#b59a6a" roughness={.95} />
+          <meshStandardMaterial
+            color="#b59a6a"
+            emissive="#5a4526"
+            emissiveIntensity={0.18}
+            roughness={.95}
+          />
         </mesh>
       </group>
       <group position={[-1.5, 0, -4.5]}>

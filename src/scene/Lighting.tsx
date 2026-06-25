@@ -3,11 +3,11 @@ import { LIGHTING } from "../config/scene-config";
 export function Lighting() {
   return (
     <>
-      <ambientLight color="#9b8a6e" intensity={0.38} />
+      <ambientLight color="#a39278" intensity={0.42} />
       <directionalLight
         castShadow
         color="#ffd69a"
-        intensity={3.2}
+        intensity={2.85}
         position={LIGHTING.sunPosition}
         shadow-mapSize-width={LIGHTING.shadowMapSize}
         shadow-mapSize-height={LIGHTING.shadowMapSize}

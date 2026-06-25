@@ -50,6 +50,8 @@ export function World({ playerRef, controls, enabled }: Props) {
         windStrength={0.2}
         windSpeed={1.25}
         treeSway={0.45}
+        pathDepth={0.08}
+        dirtBump={0.08}
       />
       <CampamentoOriental />
       <ProceduralDetails />

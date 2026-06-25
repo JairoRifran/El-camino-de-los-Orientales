@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useTexture } from "@react-three/drei";
 import {
   Object3D,
   type InstancedMesh,
 } from "three";
+import { SCENE, TEXTURE_PATHS } from "../config/scene-config";
+import { sampleImageData, useTextureImageData } from "../utils/image-data";
 
 type Detail = {
   x: number;
@@ -25,6 +28,16 @@ function seededDetails(count: number, salt: number): Detail[] {
       tint: b - Math.floor(b),
     };
   }).filter(({ x, z }) => Math.hypot(x - 3.7, z + 0.4) > 3.2);
+}
+
+function isOutsidePath(detail: Detail, pathMaskData: ImageData | null) {
+  if (!pathMaskData) return true;
+  const mask = sampleImageData(
+    pathMaskData,
+    detail.x / SCENE.GROUND_SIZE + 0.5,
+    detail.z / SCENE.GROUND_SIZE + 0.5
+  );
+  return mask < 0.25;
 }
 
 function useDetailMatrices(
@@ -54,8 +67,16 @@ function useDetailMatrices(
 }
 
 export function ProceduralDetails() {
-  const rocks = useMemo(() => seededDetails(46, 0.7), []);
-  const branches = useMemo(() => seededDetails(24, 2.3), []);
+  const pathMask = useTexture(TEXTURE_PATHS.pathMask);
+  const pathMaskData = useTextureImageData(pathMask);
+  const rocks = useMemo(
+    () => seededDetails(46, 0.7).filter((detail) => isOutsidePath(detail, pathMaskData)),
+    [pathMaskData]
+  );
+  const branches = useMemo(
+    () => seededDetails(24, 2.3).filter((detail) => isOutsidePath(detail, pathMaskData)),
+    [pathMaskData]
+  );
   const rockRef = useRef<InstancedMesh>(null);
   const branchRef = useRef<InstancedMesh>(null);
   useDetailMatrices(rockRef, rocks, false);

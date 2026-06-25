@@ -12,7 +12,7 @@ export function Fire() {
   });
   return (
     <group>
-      <group ref={flames} position={[0, .42, 0]}>
+      <group ref={flames} position={[0, .46, 0]} scale={1.12}>
         <mesh>
           <coneGeometry args={[.28, .82, 9]} />
           <meshStandardMaterial color="#ff9a35" emissive="#ff5a12" emissiveIntensity={2.8} />
@@ -22,7 +22,7 @@ export function Fire() {
           <meshStandardMaterial color="#ffd36a" emissive="#ff8a20" emissiveIntensity={3} />
         </mesh>
       </group>
-      <pointLight ref={light} castShadow color="#ffae57" intensity={3.5} distance={9} position={[0, 1.1, 0]} />
+      <pointLight ref={light} castShadow color="#ffae57" intensity={3.8} distance={11} position={[0, 1.15, 0]} />
     </group>
   );
 }

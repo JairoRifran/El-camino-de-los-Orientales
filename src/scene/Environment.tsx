@@ -7,7 +7,7 @@ export function Environment() {
   sky.mapping = EquirectangularReflectionMapping;
   return (
     <>
-      <fog attach="fog" args={["#8f8068", 25, 68]} />
+      <fog attach="fog" args={["#978873", 23, 62]} />
       <DreiEnvironment map={sky} background environmentIntensity={LIGHTING.environmentIntensity} />
     </>
   );
