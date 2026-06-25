@@ -256,8 +256,12 @@ export function Grass({
             z / SCENE.GROUND_SIZE + 0.5
           )
         : 0;
-      const edgeJitter = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-      const onPath = maskValue + (edgeJitter - 0.5) * 0.3 > 0.5;
+      const edgeJitter = Math.abs(
+        (Math.sin(i * 12.9898) * 43758.5453) % 1
+      );
+      // Keep the path fully clear. A small irregular threshold variation avoids
+      // ruler-straight edges without leaving isolated clumps over compacted dirt.
+      const onPath = maskValue > 0.34 + edgeJitter * 0.08;
 
       // Scale whole clumps proportionally. Flattening only Y turned the authored
       // six-blade mesh into broad dark shards on the ground.
@@ -280,12 +284,11 @@ export function Grass({
             ? 0.72
             : 1.08;
       const interestScale = interestScaleAt(x, z, seeds[i * 3 + 2]);
-      const pathScale = onPath ? CAMPAIGN_LANDSCAPE.pathMaskStrength : 1;
-      const clumpScale = occupied
+      const clumpScale = occupied && !onPath
         ? scale *
           CAMPAIGN_LANDSCAPE.grassGlobalHeight *
           layerScale *
-          Math.min(interestScale, pathScale)
+          interestScale
         : 0;
 
       dummy.position.set(x, 0, z);
